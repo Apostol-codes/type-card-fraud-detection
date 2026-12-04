@@ -1,0 +1,340 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.ff { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.ff h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.ff h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ff .sub { color: var(--color-fg-muted); margin: var(--cds-gap-xs) 0 0; max-width: 70ch; }
+.ff .lede { font-size: var(--cds-font-size-heading); line-height: 1.45; margin: 0; max-width: 70ch; }
+.ff .lede b { font-weight: var(--cds-font-weight-medium); }
+.ff .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.ff .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-lg); align-items: center; }
+.ff .seg { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+.ff .seg button { font: inherit; background: transparent; color: var(--color-fg-muted); border: 0; padding: var(--cds-pad-sm) var(--cds-pad-md); cursor: pointer; }
+.ff .seg button[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+.ff .slider { display: flex; align-items: center; gap: var(--cds-gap-sm); flex: 1 1 260px; }
+.ff .slider input { flex: 1; accent-color: var(--color-fg); }
+.ff .slider .val { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); min-width: 3.5em; }
+.ff .hint { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: var(--cds-gap-xs) 0 0; }
+.ff .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+.ff .kpi .label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ff .kpi .num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; margin: var(--cds-gap-xs) 0; }
+.ff .kpi .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ff .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-md); }
+.ff .chart { position: relative; min-height: 240px; }
+.ff .chart svg { display: block; overflow: visible; }
+.ff .chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.ff .chart .lbl { fill: var(--color-fg); }
+.ff .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; z-index: 5; }
+.ff .legend { display: flex; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-bottom: var(--cds-gap-sm); }
+.ff .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.ff .models { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--cds-gap-md); }
+.ff .models .num { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; }
+.ff details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.ff details dl { margin: var(--cds-gap-sm) 0 0; }
+.ff details dt { font-weight: var(--cds-font-weight-medium); margin-top: var(--cds-gap-sm); }
+.ff details dd { margin: 0; color: var(--color-fg-muted); max-width: 75ch; }
+.ff .fail { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+</style>
+
+<div class="ff">
+  <header id="title">
+    <h1>Credit card fraud detection model</h1>
+    <p class="sub">Two machine learning models trained on synthetic card payments to spot fraud. Trained on the first 70 days, tested on the last 20 days they had never seen.</p>
+  </header>
+
+  <p class="lede" id="takeaway">At an alert threshold of <b data-draw="t-thr">—</b>, the <b data-draw="t-model">—</b> model catches <b data-draw="t-recall">—</b> of fraudulent payments, and <b data-draw="t-prec">—</b> of the payments it flags really are fraud.</p>
+
+  <section class="card" id="controls">
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Model">
+        <button type="button" data-model="gbm" aria-pressed="true">Gradient boosting</button>
+        <button type="button" data-model="logreg" aria-pressed="false">Logistic regression</button>
+      </div>
+      <label class="slider">Alert threshold
+        <input type="range" id="thr" min="0.02" max="0.98" step="0.01" value="0.5" aria-label="Alert threshold">
+        <span class="val" data-draw="thr-val">—</span>
+      </label>
+    </div>
+    <p class="hint">The model gives every payment a fraud score from 0 to 1. Payments scoring above the threshold get flagged for review. Slide it to see the trade-off: lower catches more fraud but creates more false alarms.</p>
+  </section>
+
+  <section class="kpis" id="kpis">
+    <div class="card kpi" id="kpi-recall"><div class="label">Fraud caught (recall)</div><div class="num" data-draw="k-recall">—</div><div class="note">Share of all fraudulent payments flagged</div></div>
+    <div class="card kpi" id="kpi-precision"><div class="label">Alert accuracy (precision)</div><div class="num" data-draw="k-prec">—</div><div class="note">Share of flagged payments that really are fraud</div></div>
+    <div class="card kpi" id="kpi-false"><div class="label">False alarms</div><div class="num" data-draw="k-fp">—</div><div class="note">Genuine customers flagged in 20 days</div></div>
+    <div class="card kpi" id="kpi-missed"><div class="label">Fraud value missed</div><div class="num" data-draw="k-missed">—</div><div class="note">Money lost to fraud the model let through</div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card" id="tradeoff">
+      <h2>The trade-off: catching fraud vs false alarms</h2>
+      <div class="legend"><span><i class="sw0"></i>Fraud caught (recall)</span><span><i class="sw1"></i>Alert accuracy (precision)</span></div>
+      <div class="chart" data-draw="tradeoff" data-source="thresholds"></div>
+    </div>
+    <div class="card" id="patterns">
+      <h2>Which kinds of fraud get caught</h2>
+      <p class="hint" style="margin-top:0">Share of each fraud pattern flagged at the current threshold.</p>
+      <div class="chart" data-draw="patterns" data-source="patterns"></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card" id="importance">
+      <h2>What the model pays attention to</h2>
+      <p class="hint" style="margin-top:0">How much the model's score drops when each signal is scrambled. Bigger means the model relies on it more.</p>
+      <div class="chart" data-draw="importance" data-source="importance"></div>
+    </div>
+    <div class="card" id="compare">
+      <h2>Model comparison</h2>
+      <p class="hint" style="margin-top:0">PR-AUC scores how well each model ranks fraud above genuine payments across every threshold (1.0 is perfect).</p>
+      <div class="models">
+        <div><div class="label">Gradient boosting</div><div class="num" data-draw="m-gbm">—</div></div>
+        <div><div class="label">Logistic regression</div><div class="num" data-draw="m-logreg">—</div></div>
+      </div>
+      <p class="hint">Gradient boosting can learn combinations of signals (for example, foreign and new merchant and night-time), which a simple logistic regression cannot.</p>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card" id="by-category">
+      <h2>Fraud rate by merchant category</h2>
+      <div class="chart" data-draw="by-category" data-source="by_category"></div>
+    </div>
+    <div class="card" id="by-hour">
+      <h2>Fraud rate by hour of day</h2>
+      <div class="chart" data-draw="by-hour" data-source="by_hour"></div>
+    </div>
+  </section>
+
+  <section class="card" id="about-data">
+    <h2>About the data</h2>
+    <p style="margin:0">The models were built on <b data-draw="d-payments">—</b> synthetic payments from <b data-draw="d-customers">—</b> made-up customers over 90 days, of which <b data-draw="d-fraud">—</b> are fraud. No real people or cards are involved. Fraud follows four patterns: card testing (tiny payments then a big one), online spending sprees, cloned cards used abroad, and quiet fraud designed to look normal. Some genuine customers also travel abroad, so the model can't just flag anything unusual.</p>
+  </section>
+
+  <details class="card" id="glossary">
+    <summary>What the terms mean</summary>
+    <dl>
+      <dt>Recall (fraud caught)</dt><dd>Of all the fraud that happened, how much the model flagged.</dd>
+      <dt>Precision (alert accuracy)</dt><dd>Of the payments the model flagged, how many were really fraud. Low precision means analysts waste time on genuine customers.</dd>
+      <dt>Why not accuracy?</dt><dd>Fraud is about 0.3% of payments, so a model that never flags anything would be 99.7% accurate and completely useless.</dd>
+      <dt>PR-AUC</dt><dd>One number summarising precision and recall across every possible threshold. Good for rare events like fraud.</dd>
+      <dt>Time-based split</dt><dd>The models learn from earlier payments and are tested on later ones, just like a real bank would use them.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+window.ff = {
+  model: 'gbm',
+  threshold: 0.5,
+  key() { return ff.model + '-' + ff.threshold.toFixed(2); },
+  row(src, field, value) {
+    const d = dash.data(src);
+    if (d.status !== 'ok') return null;
+    return d.data.find((r) => String(r[field]) === String(value)) || null;
+  },
+  mark(el, src, field, where, text) {
+    const s = document.createElement('span');
+    s.setAttribute('data-source', src);
+    s.setAttribute('data-field', field);
+    if (where) s.setAttribute('data-where', where);
+    s.textContent = text;
+    el.replaceChildren(s);
+  },
+  pct: (v) => v == null ? 'n/a' : d3.format('.1%')(+v),
+  gbp: (v) => '£' + d3.format(',.0f')(+v),
+  int: (v) => d3.format(',')(+v),
+  redraw() {
+    ['t-thr','t-model','t-recall','t-prec','thr-val','k-recall','k-prec','k-fp','k-missed','tradeoff','patterns','importance']
+      .forEach((n) => dash.draw(n));
+  },
+  failed(el, src) {
+    const st = dash.data(src).status;
+    if (st === 'error') { const p = document.createElement('p'); p.className = 'fail'; p.textContent = 'This chart could not load its data.'; el.replaceChildren(p); return true; }
+    if (st !== 'ok') { el.replaceChildren(); return true; }
+    return false;
+  },
+  tip(el) {
+    const t = document.createElement('div'); t.className = 'tip'; t.hidden = true; el.appendChild(t); return t;
+  },
+  showTip(el, t, lines, x, y) {
+    t.replaceChildren(...lines.map((l) => { const d = document.createElement('div'); d.textContent = l; return d; }));
+    t.hidden = false;
+    const w = t.offsetWidth, W = el.clientWidth;
+    t.style.left = Math.max(0, Math.min(W - w, x + 12)) + 'px';
+    t.style.top = Math.max(0, y - 10) + 'px';
+  },
+};
+
+// Controls: listen and set state only
+document.querySelectorAll('.ff .seg button').forEach((b) => {
+  b.addEventListener('click', () => {
+    ff.model = b.getAttribute('data-model');
+    document.querySelectorAll('.ff .seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    ff.redraw();
+  });
+});
+document.querySelectorAll('.ff #thr').forEach((s) => {
+  s.addEventListener('input', () => { ff.threshold = +s.value; ff.redraw(); });
+});
+document.querySelectorAll('.ff .sw0').forEach((e) => e.style.background = dash.colors[0]);
+document.querySelectorAll('.ff .sw1').forEach((e) => e.style.background = dash.colors[1]);
+</script>
+
+<script>
+// Words and headline figures
+function thrField(field, fmt) {
+  return (el) => {
+    const r = ff.row('thresholds', 'key', ff.key());
+    if (!r) { el.textContent = '—'; return; }
+    ff.mark(el, 'thresholds', field, 'key=' + ff.key(), fmt(r[field]));
+  };
+}
+dash.draw('t-thr', thrField('threshold', (v) => (+v).toFixed(2)));
+dash.draw('thr-val', thrField('threshold', (v) => (+v).toFixed(2)));
+dash.draw('t-model', thrField('model', (v) => String(v).toLowerCase()));
+dash.draw('t-recall', thrField('recall', ff.pct));
+dash.draw('t-prec', thrField('precision', ff.pct));
+dash.draw('k-recall', thrField('recall', ff.pct));
+dash.draw('k-prec', thrField('precision', ff.pct));
+dash.draw('k-fp', thrField('false_alarms', ff.int));
+dash.draw('k-missed', thrField('fraud_value_missed', ff.gbp));
+
+function modelScore(id) {
+  return (el) => {
+    const r = ff.row('models', 'model_id', id);
+    if (!r) { el.textContent = '—'; return; }
+    ff.mark(el, 'models', 'pr_auc', 'model_id=' + id, (+r.pr_auc).toFixed(3));
+  };
+}
+dash.draw('m-gbm', modelScore('gbm'));
+dash.draw('m-logreg', modelScore('logreg'));
+
+function dsField(field, fmt) {
+  return (el) => {
+    const d = dash.data('dataset');
+    if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+    const s = document.createElement('span');
+    s.setAttribute('data-source', 'dataset'); s.setAttribute('data-field', field); s.setAttribute('data-row', '0');
+    s.textContent = fmt(d.data[0][field]);
+    el.replaceChildren(s);
+  };
+}
+dash.draw('d-payments', dsField('payments', ff.int));
+dash.draw('d-customers', dsField('customers', ff.int));
+dash.draw('d-fraud', dsField('fraud', ff.int));
+</script>
+
+<script>
+// Trade-off chart: recall and precision against threshold
+dash.draw('tradeoff', (el) => {
+  if (ff.failed(el, 'thresholds')) return;
+  const rows = dash.data('thresholds').data.filter((r) => r.model_id === ff.model)
+    .map((r) => ({ t: +r.threshold, rec: +r.recall, prec: r.precision == null ? null : +r.precision, fp: +r.false_alarms }))
+    .sort((a, b) => a.t - b.t);
+  const W = el.clientWidth, H = 240, m = { t: 8, r: 12, b: 30, l: 40 };
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'Line chart of fraud caught and alert accuracy at each alert threshold');
+  const x = d3.scaleLinear().domain([0, 1]).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 80))).tickFormat(d3.format('.1f')))
+    .call((g) => g.selectAll('line,path').style('stroke', 'var(--cds-chart-axis)'));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')).tickSize(-(W - m.l - m.r)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
+  svg.append('text').attr('x', (m.l + W - m.r) / 2).attr('y', H - 2).attr('text-anchor', 'middle').text('Alert threshold');
+  const series = [['rec', dash.colors[0]], ['prec', dash.colors[1]]];
+  series.forEach(([k, c]) => {
+    svg.append('path').datum(rows.filter((r) => r[k] != null))
+      .attr('fill', 'none').style('stroke', c).attr('stroke-width', 2)
+      .attr('d', d3.line().x((d) => x(d.t)).y((d) => y(d[k])));
+  });
+  svg.append('line').attr('x1', x(ff.threshold)).attr('x2', x(ff.threshold)).attr('y1', m.t).attr('y2', H - m.b)
+    .style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '4 3');
+  const cur = rows.find((r) => Math.abs(r.t - ff.threshold) < 1e-6);
+  if (cur) series.forEach(([k, c]) => { if (cur[k] != null) svg.append('circle').attr('cx', x(cur.t)).attr('cy', y(cur[k])).attr('r', 4).style('fill', c); });
+  const tip = ff.tip(el);
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('mousemove', (ev) => {
+      const [mx, my] = d3.pointer(ev, el);
+      const tv = x.invert(d3.pointer(ev)[0]);
+      const r = rows.reduce((a, b) => Math.abs(b.t - tv) < Math.abs(a.t - tv) ? b : a);
+      ff.showTip(el, tip, [`Threshold ${r.t.toFixed(2)}`, `Fraud caught: ${ff.pct(r.rec)}`, `Alert accuracy: ${ff.pct(r.prec)}`, `False alarms: ${ff.int(r.fp)}`], mx, my);
+    })
+    .on('mouseleave', () => { tip.hidden = true; });
+});
+
+// Horizontal bar helper
+function hbars(el, data, { label, value, fmt, color, aria, tipLines, max }) {
+  const W = el.clientWidth, bh = 26;
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('role', 'img').attr('aria-label', aria);
+  const tmp = svg.append('g');
+  const lw = d3.max(data, (d) => { const t = tmp.append('text').text(label(d)); const w = t.node().getComputedTextLength(); return w; }) || 80;
+  tmp.remove();
+  const m = { l: Math.min(lw + 10, W * 0.5), r: 56 };
+  const H = data.length * bh + 4;
+  svg.attr('width', W).attr('height', H);
+  const x = d3.scaleLinear().domain([0, max ?? (d3.max(data, value) || 1)]).range([m.l, W - m.r]);
+  const tip = ff.tip(el);
+  const g = svg.selectAll('g.b').data(data).join('g').attr('class', 'b').attr('transform', (d, i) => `translate(0,${i * bh})`);
+  g.append('text').attr('class', 'lbl').attr('x', m.l - 8).attr('y', bh / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text(label);
+  g.append('rect').attr('x', m.l).attr('y', 4).attr('height', bh - 8).attr('width', (d) => Math.max(0, x(value(d)) - m.l)).style('fill', color)
+    .on('mousemove', (ev, d) => { const [mx, my] = d3.pointer(ev, el); ff.showTip(el, tip, tipLines(d), mx, my); })
+    .on('mouseleave', () => { tip.hidden = true; });
+  g.append('text').attr('x', (d) => x(value(d)) + 6).attr('y', bh / 2).attr('dy', '0.35em').text((d) => fmt(value(d)));
+}
+
+dash.draw('patterns', (el) => {
+  if (ff.failed(el, 'patterns')) return;
+  const data = dash.data('patterns').data.filter((r) => r.model_id === ff.model && Math.abs(+r.threshold - ff.threshold) < 1e-6);
+  hbars(el, data, {
+    label: (d) => d.pattern, value: (d) => +d.share_caught, fmt: ff.pct, color: dash.colors[0], max: 1,
+    aria: 'Bar chart of the share of each fraud pattern caught at the current threshold',
+    tipLines: (d) => [d.pattern, `Caught ${ff.int(d.caught)} of ${ff.int(d.fraud_payments)} payments`],
+  });
+});
+
+dash.draw('importance', (el) => {
+  if (ff.failed(el, 'importance')) return;
+  const data = dash.data('importance').data.filter((r) => r.model_id === ff.model)
+    .map((r) => ({ ...r, importance: Math.max(0, +r.importance) }))
+    .sort((a, b) => b.importance - a.importance).slice(0, 8);
+  hbars(el, data, {
+    label: (d) => d.feature, value: (d) => d.importance, fmt: d3.format('.2f'), color: dash.colors[0],
+    aria: 'Bar chart of how much the model relies on each signal',
+    tipLines: (d) => [d.feature, `Score drop when scrambled: ${d3.format('.3f')(d.importance)}`],
+  });
+});
+
+dash.draw('by-category', (el) => {
+  if (ff.failed(el, 'by_category')) return;
+  const data = dash.data('by_category').data.map((r) => ({ ...r, fraud_rate: +r.fraud_rate })).sort((a, b) => b.fraud_rate - a.fraud_rate);
+  hbars(el, data, {
+    label: (d) => String(d.category).replace('_', ' '), value: (d) => d.fraud_rate, fmt: d3.format('.2%'), color: dash.colors[0],
+    aria: 'Bar chart of fraud rate by merchant category',
+    tipLines: (d) => [String(d.category).replace('_', ' '), `${ff.int(d.fraud)} fraud of ${ff.int(d.payments)} payments`],
+  });
+});
+
+dash.draw('by-hour', (el) => {
+  if (ff.failed(el, 'by_hour')) return;
+  const rows = dash.data('by_hour').data.map((r) => ({ h: +r.hour, rate: +r.fraud_rate, fraud: +r.fraud, n: +r.payments })).sort((a, b) => a.h - b.h);
+  const W = el.clientWidth, H = 240, m = { t: 8, r: 8, b: 30, l: 48 };
+  el.replaceChildren();
+  const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img').attr('aria-label', 'Bar chart of fraud rate by hour of day, highest overnight');
+  const x = d3.scaleBand().domain(rows.map((r) => r.h)).range([m.l, W - m.r]).padding(0.15);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.rate) || 0.01]).nice().range([H - m.b, m.t]);
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format('.1%')).tickSize(-(W - m.l - m.r)))
+    .call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
+  const step = W < 500 ? 6 : 3;
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(rows.map((r) => r.h).filter((h) => h % step === 0)).tickFormat((h) => String(h).padStart(2, '0') + ':00'))
+    .call((g) => g.selectAll('line,path').style('stroke', 'var(--cds-chart-axis)'));
+  const tip = ff.tip(el);
+  svg.selectAll('rect.b').data(rows).join('rect').attr('class', 'b').attr('x', (d) => x(d.h)).attr('width', x.bandwidth())
+    .attr('y', (d) => y(d.rate)).attr('height', (d) => y(0) - y(d.rate)).style('fill', dash.colors[0])
+    .on('mousemove', (ev, d) => { const [mx, my] = d3.pointer(ev, el); ff.showTip(el, tip, [`${String(d.h).padStart(2, '0')}:00 to ${String(d.h).padStart(2, '0')}:59`, `Fraud rate ${d3.format('.2%')(d.rate)}`, `${ff.int(d.fraud)} fraud of ${ff.int(d.n)} payments`], mx, my); })
+    .on('mouseleave', () => { tip.hidden = true; });
+});
+</script>
